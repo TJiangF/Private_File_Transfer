@@ -28,6 +28,7 @@ CLEAN_INTERVAL = int(os.environ.get("TRANSFER_CLEAN_INTERVAL", "300"))
 MAX_LOGIN_FAILS = int(os.environ.get("TRANSFER_MAX_LOGIN_FAILS", "5"))
 LOGIN_LOCK_SECONDS = int(os.environ.get("TRANSFER_LOGIN_LOCK_SECONDS", "600"))
 SESSION_MAX_AGE = int(os.environ.get("TRANSFER_SESSION_MAX_AGE", str(7 * 24 * 3600)))
+BJ = timezone(timedelta(hours=8))
 
 os.makedirs(FILES_DIR, exist_ok=True)
 
@@ -130,6 +131,13 @@ def _parse_dt(value):
         return dt
     except Exception:
         return None
+
+
+def _fmt_bj(value):
+    dt = _parse_dt(value)
+    if not dt:
+        return "—"
+    return esc(dt.astimezone(BJ).strftime("%Y-%m-%d %H:%M:%S"))
 
 
 def _load_users():
@@ -381,7 +389,7 @@ def _render_rows(files):
         fid = esc(rec.get("id"))
         name = esc(rec.get("name") or "file")
         size = esc(_human_size(rec.get("size") or 0))
-        uploaded = esc(str(rec.get("uploaded_at") or "")[:19].replace("T", " "))
+        uploaded = _fmt_bj(rec.get("uploaded_at"))
         left = esc(_human_left(rec))
         perm = bool(rec.get("permanent"))
         toggle_value = "0" if perm else "1"
@@ -389,7 +397,7 @@ def _render_rows(files):
         rows.append(
             f'<tr><td data-label="文件" class="name"><a href="/files/{fid}/download">{name}</a><br>'
             f'<span class="muted">{size}</span></td>'
-            f'<td data-label="上传时间">{uploaded}</td>'
+            f'<td data-label="上传时间（北京）">{uploaded}</td>'
             f'<td data-label="有效期">{left}</td>'
             f'<td data-label="状态">{"长期" if perm else "临时"}</td>'
             f'<td data-label="操作"><div class="actions">'
@@ -478,7 +486,7 @@ def _page(user, files, msg=""):
 <div class="card">
 <h2>云端文件（{len(files)}）</h2>
 <div style="overflow-x:auto"><table>
-<thead><tr><th>文件</th><th>上传时间</th><th>有效期</th><th>状态</th><th>操作</th></tr></thead>
+<thead><tr><th>文件</th><th>上传时间（北京时间）</th><th>有效期</th><th>状态</th><th>操作</th></tr></thead>
 <tbody>{_render_rows(files)}</tbody></table></div>
 </div>
 <div class="muted">非长期文件保留 3 天；系统每 5 分钟自动清理一次。</div>
