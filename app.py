@@ -95,6 +95,8 @@ td.name { max-width: 280px; word-break: break-all; }
 .actions button { padding: 6px 10px; font-size: 12px; }
 a { color: #2563eb; text-decoration: none; }
 .muted { color: #94a3b8; font-size: 12px; }
+.progress { display: none; height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 12px; }
+.progress > div { height: 100%; width: 0; background: #2563eb; transition: width .15s linear; }
 .login { max-width: 420px; margin: 80px auto; }
 .login .card { padding: 26px; }
 .login input[type=email], .login input[type=password] { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px; margin: 6px 0 14px; font-size: 14px; }
@@ -105,6 +107,54 @@ a { color: #2563eb; text-decoration: none; }
   tr { border-bottom: 1px solid #e5e7eb; padding: 8px 0; }
   td { border: 0; padding: 4px 0; }
   td::before { content: attr(data-label) ": "; color: #94a3b8; display: inline-block; width: 82px; }
+}
+"""
+
+UPLOAD_JS = """
+function uploadFiles(e) {
+  e.preventDefault();
+  var form = e.target;
+  var box = document.getElementById("uploadProgress");
+  var bar = document.getElementById("uploadBar");
+  var label = document.getElementById("uploadLabel");
+  box.style.display = "block";
+  bar.style.width = "0%";
+  label.textContent = "准备上传…";
+  var fd = new FormData(form);
+  var xhr = new XMLHttpRequest();
+  xhr.open("POST", "/upload/xhr", true);
+  xhr.upload.onprogress = function(ev) {
+    if (ev.lengthComputable) {
+      var pct = Math.round(ev.loaded / ev.total * 100);
+      bar.style.width = pct + "%";
+      label.textContent = "已上传 " + pct + "%";
+    }
+  };
+  xhr.onload = function() {
+    var msg = "上传完成";
+    try {
+      var d = JSON.parse(xhr.responseText || "{}");
+      if (d.ok) {
+        msg = "已上传 " + d.created + " 个文件";
+      } else {
+        msg = d.msg || "上传失败";
+      }
+    } catch (err) {}
+    if (xhr.status === 200) {
+      bar.style.width = "100%";
+      label.textContent = msg;
+      setTimeout(function() { location.href = "/?msg=" + encodeURIComponent(msg); }, 600);
+    } else {
+      bar.style.width = "0%";
+      label.textContent = "上传失败";
+    }
+  };
+  xhr.onerror = function() {
+    bar.style.width = "0%";
+    label.textContent = "网络错误";
+  };
+  xhr.send(fd);
+  return false;
 }
 """
 
@@ -468,11 +518,13 @@ def _page(user, files, msg=""):
 {notice}
 <div class="card">
 <h2>上传文件</h2>
-<form class="upload" method="post" action="/upload" enctype="multipart/form-data">
+<form class="upload" id="uploadForm" method="post" action="/upload" enctype="multipart/form-data" onsubmit="return uploadFiles(event)">
 <input type="file" name="files" multiple required>
 <label class="check"><input type="checkbox" name="permanent" value="1"> 长期有效</label>
 <button type="submit">上传</button>
 </form>
+<div id="uploadProgress" class="progress"><div id="uploadBar"></div></div>
+<div id="uploadLabel" class="muted"></div>
 <div class="muted" style="margin-top:8px">未勾选长期有效的文件保留 3 天；到期后自动删除。</div>
 </div>
 <div class="card">
@@ -490,7 +542,9 @@ def _page(user, files, msg=""):
 <tbody>{_render_rows(files)}</tbody></table></div>
 </div>
 <div class="muted">非长期文件保留 3 天；系统每 5 分钟自动清理一次。</div>
-</div></body></html>""")
+</div>
+<script>{UPLOAD_JS}</script>
+</body></html>""")
 
 
 def _save_uploads(request, files, permanent, source):
@@ -621,6 +675,18 @@ def api_upload(request: Request, files: list[UploadFile] = File(...), permanent:
     if not count:
         return JSONResponse({"ok": False, "msg": "upload failed"}, status_code=500)
     return JSONResponse({"ok": True, "created": count, "files": created})
+
+
+@app.post("/upload/xhr")
+def upload_xhr(request: Request, files: list[UploadFile] = File(...), permanent: str = Form("")):
+    if not _current_user(request):
+        return JSONResponse({"ok": False, "msg": "unauthorized"}, status_code=401)
+    if not files:
+        return JSONResponse({"ok": False, "msg": "no files"}, status_code=400)
+    count, _ = _save_uploads(request, files, permanent, "web")
+    if not count:
+        return JSONResponse({"ok": False, "msg": "upload failed"}, status_code=500)
+    return JSONResponse({"ok": True, "created": count})
 
 
 @app.post("/upload")

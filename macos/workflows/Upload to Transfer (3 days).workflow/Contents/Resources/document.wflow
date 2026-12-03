@@ -59,7 +59,7 @@
 				<key>ActionParameters</key>
 				<dict>
 					<key>COMMAND_STRING</key>
-					<string>for f in "$@"; do "$HOME/bin/transfer-upload" "$f"; done</string>
+					<string>for f in "$@"; do "$HOME/bin/transfer-upload" --progress "$f"; done</string>
 					<key>CheckedForUserDefaultShell</key>
 					<true/>
 					<key>inputMethod</key>

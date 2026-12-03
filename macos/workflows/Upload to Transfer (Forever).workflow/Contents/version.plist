@@ -5,12 +5,12 @@
 	<key>BuildAliasOf</key>
 	<string>AVFoundation</string>
 	<key>BuildVersion</key>
-	<string>134</string>
+	<string>73</string>
 	<key>CFBundleShortVersionString</key>
 	<string>1.0</string>
 	<key>ProjectName</key>
 	<string>AVFoundation_executables</string>
 	<key>SourceVersion</key>
-	<string>2395006005001000</string>
+	<string>2475013005001000</string>
 </dict>
 </plist>

@@ -15,14 +15,14 @@ WORKFLOWS = [
         "name": "Upload to Transfer (3 days)",
         "identifier": "local.tfworks.transfer.upload3days",
         "menu": "上传到 transfer（3天）",
-        "command": 'for f in "$@"; do "$HOME/bin/transfer-upload" "$f"; done',
+        "command": 'for f in "$@"; do "$HOME/bin/transfer-upload" --progress "$f"; done',
     },
     {
         "bundle": "Upload to Transfer (Forever).workflow",
         "name": "Upload to Transfer (Forever)",
         "identifier": "local.tfworks.transfer.uploadforever",
         "menu": "上传到 transfer（长期）",
-        "command": 'for f in "$@"; do "$HOME/bin/transfer-upload" --long-term "$f"; done',
+        "command": 'for f in "$@"; do "$HOME/bin/transfer-upload" --progress --long-term "$f"; done',
     },
 ]
 

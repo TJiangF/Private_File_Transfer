@@ -6,6 +6,8 @@ mkdir -p "$HOME/bin" "$HOME/Library/Services"
 
 cp "$ROOT/macos/transfer-upload" "$HOME/bin/transfer-upload"
 chmod 755 "$HOME/bin/transfer-upload"
+swiftc -O -framework Cocoa "$ROOT/macos/transfer_upload_progress.swift" -o "$HOME/bin/transfer-upload-progress"
+chmod 755 "$HOME/bin/transfer-upload-progress"
 
 for name in "Upload to Transfer (3 days).workflow" "Upload to Transfer (Forever).workflow"; do
   target="$HOME/Library/Services/$name"

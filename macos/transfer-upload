@@ -6,7 +6,7 @@ ACCOUNT="admin@tfworks.cn"
 API="https://transfer.tfworks.cn/api/upload"
 
 if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
-  print -r -- "usage: transfer-upload [--long-term] [--set-token] FILE..."
+  print -r -- "usage: transfer-upload [--progress] [--long-term] [--set-token] FILE..."
   exit 0
 fi
 
@@ -27,7 +27,12 @@ if [[ "${1:-}" == "--set-token" ]]; then
   exit 0
 fi
 
+GUI=0
 PERM=0
+if [[ "${1:-}" == "--progress" ]]; then
+  GUI=1
+  shift
+fi
 if [[ "${1:-}" == "--long-term" ]]; then
   PERM=1
   shift
@@ -38,6 +43,11 @@ if [[ -z "$TOKEN" ]]; then
   osascript -e 'display alert "Transfer" message "No API token found. Run transfer-upload --set-token first."' >/dev/null 2>&1 || true
   print -r -- "missing API token; run transfer-upload --set-token" >&2
   exit 1
+fi
+
+if (( GUI == 1 )) && [[ -x "$HOME/bin/transfer-upload-progress" ]]; then
+  printf '%s' "$TOKEN" | "$HOME/bin/transfer-upload-progress" "$PERM" "$@"
+  exit $?
 fi
 
 args=()
